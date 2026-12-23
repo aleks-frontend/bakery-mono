@@ -17,6 +17,7 @@ import { OrderFormModal } from "@/components/OrderFormModal"
 import { DeleteConfirmModal } from "@/components/DeleteConfirmModal"
 import { ArchiveConfirmModal } from "@/components/ArchiveConfirmModal"
 import { BulkPanel } from "@/components/BulkPanel"
+import { getSharedStatus } from "@/lib/getSharedStatus"
 import { ordersClient } from "@/lib/apiClient"
 import { ORDER_PAGE_SIZES } from "@bakery/api-client"
 import type { Order, OrderPageSize, OrderStatus, OrdersListParams } from "@bakery/api-client"
@@ -195,7 +196,6 @@ export function OrdersPage() {
   const [orderIdsToArchive, setOrderIdsToArchive] = useState<string[]>([])
   const [unrepeatConfirmOpen, setUnrepeatConfirmOpen] = useState(false)
   const [repeatingOrderIdsToDelete, setRepeatingOrderIdsToDelete] = useState<string[]>([])
-  const [bulkStatus, setBulkStatus] = useState<OrderStatus | "">("")
   const [workshopPdfLoading, setWorkshopPdfLoading] = useState(false)
   const [xlsLoading, setXlsLoading] = useState(false)
   const [stickersPdfLoading, setStickersPdfLoading] = useState(false)
@@ -213,8 +213,8 @@ export function OrdersPage() {
     openDetailsModal(order.id)
   }
 
-  const handleBulkStatusChange = (status: OrderStatus) => {
-    setBulkStatus(status)
+  const handleBulkStatusChange = (status: OrderStatus | "") => {
+    if (!status) return
     bulkStatusMutation.mutate(
       { ids: selectedOrders.map((o) => o.id), status },
       { onSuccess: () => setRowSelection({}) },
@@ -507,12 +507,17 @@ export function OrdersPage() {
             <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" aria-hidden />
           )}
           <select
-            value={bulkStatus}
+            value={
+              (bulkStatusMutation.isPending ? bulkStatusMutation.variables?.status : undefined) ??
+              getSharedStatus(selectedOrders)
+            }
             disabled={bulkStatusMutation.isPending}
             onChange={(e) => handleBulkStatusChange(e.target.value as OrderStatus)}
             className="border border-input rounded-md px-2 py-1.5 text-sm bg-white disabled:opacity-50"
           >
-            <option value="">{t("Select status...")}</option>
+            <option value="" disabled>
+              {t("Select status...")}
+            </option>
             <option value="NOT_RECEIVED">{t("Not received")}</option>
             <option value="IN_PROGRESS">{t("In Progress")}</option>
             <option value="DELIVERED">{t("Delivered")}</option>
